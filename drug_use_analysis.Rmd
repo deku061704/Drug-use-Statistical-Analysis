@@ -1,0 +1,637 @@
+---
+title: "STT461_outline_DRAFT"
+author: "Dewa, Anne, Aidan"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+**PART 1:**
+  
+**Information about DATA and Variables for project**
+drug_clean: individual level data (filtered so that each row represents one USA respondent)
+
+demographic Variables
+  - Age: respondent age group
+      - 18-24, 25 - 34, 35 - 44, 45 - 54, 55 - 64, 65+
+  - Gender:
+      - Male or Female 
+  - age_group2:
+      - Younger = 18-24 or 25-34
+      - Older = 35 - 44, 45-54, 55-64, or 65+
+
+Numerical score variables
+  - Nscore: Neuroticism score
+  - Escore: Extraversion score
+  - Oscore: Openness to experience score
+  - Ascore: Agreeableness score
+  - Cscore: Conscientiousness score
+  - Impulsive: impulsiveness score
+  - SS: sensation-seeking score
+  
+  Drug Recency Variables
+    - Nicotine: recency of nicotine use
+    - Cannabis: recency of cannabis use
+    - Coke: recency of cocaine use
+        - Each drug is recorded into cetagories: 
+          Never, over a decade ago, last decade, last year, last month, last week, last day
+    - Made drug recency variables into binary (two categories of recent and not recent users)
+        - recent: used in the last year, month, week, day
+        - not recent: used last decade, over a decade, never used
+---------------------------
+
+state_clean = cleaned up, state level dataset (corgis data set) (primarily used for task 4)
+
+  variables used: 
+    - state (us state name)
+    - year (year of observation)
+    - tobacco use rate 
+    - marijuana use rate
+  
+
+
+
+
+```{r,message=FALSE}
+library(tidyverse)
+
+#import data
+drug_consumption <- read.csv("drug_indiv.data", header = FALSE)
+drug_state <- read.csv("drugs_state.csv")
+
+#adding columns names
+colnames(drug_consumption) <- c("ID", "Age", "Gender", "Education", "Country", "Ethnicity", "Nscore", "Escore", "Oscore", "Ascore", "Cscore", "Impulsive", "SS", "Alcohol", "Amphet", "Amyl", "Benzos", "Caff", "Cannabis", "Choc", "Coke", "Crack", "Ecstasy", "Heroin", "Ketamine", "Legalh", "LSD", "Meth", "Mushrooms", "Nicotine", "Semer", "VSA")
+
+#cleaning data (use ones we need)
+drug_clean <- drug_consumption %>% filter(Country == -0.57009) %>% select(Age, Gender, Nscore, Escore, Oscore, Ascore, Cscore, Impulsive, SS, Cannabis, Coke, Nicotine)
+
+```
+
+```{r}
+#decoding drug variables
+drug_clean$Age <- factor( drug_clean$Age, levels = c(-0.95197, -0.07854, 0.49788, 1.09449, 1.82213, 2.59171), labels = c("18-24", "25-34", "35-44", "45-54", "55-64", "65+"))
+
+drug_clean$Gender <- factor(drug_clean$Gender, levels = c(-0.48246, 0.48246), labels = c("Male", "Female"))
+
+```
+
+```{r}
+#decoding Drug Variables
+drug_clean$Cannabis <- factor(drug_clean$Cannabis, levels = c("CL0", "CL1", "CL2", "CL3", "CL4", "CL5", "CL6"), labels = c("Never", "Over a decade ago", "Last decade", "Last year", "Last month", "Last week", "Last day"))
+
+drug_clean$Coke <- factor(drug_clean$Coke, levels = c("CL0", "CL1", "CL2", "CL3", "CL4", "CL5", "CL6"), labels = c("Never", "Over a decade ago", "Last decade", "Last year", "Last month", "Last week", "Last day"))
+
+drug_clean$Nicotine <- factor( drug_clean$Nicotine, levels = c("CL0", "CL1", "CL2", "CL3", "CL4", "CL5", "CL6"), labels = c("Never", "Over a decade ago", "Last decade", "Last year", "Last month", "Last week", "Last day"))
+```
+
+```{r}
+#drug user recency variables
+# we group it so that from the 7 categories possible, it becomes 2: "Recent" and "not recent"
+drug_clean$recent_cannabis <- ifelse( drug_clean$Cannabis %in% c("Last year", "Last month", "Last week", "Last day"), "Recent", "Not recent")
+
+drug_clean$recent_coke <- ifelse(drug_clean$Coke %in% c("Last year", "Last month", "Last week", "Last day"), "Recent", "Not recent")
+
+drug_clean$recent_nicotine <- ifelse(drug_clean$Nicotine %in% c("Last year", "Last month", "Last week", "Last day"), "Recent", "Not recent")
+
+drug_clean$recent_cannabis <- factor(drug_clean$recent_cannabis, levels = c("Not recent", "Recent"))
+
+drug_clean$recent_coke <- factor(drug_clean$recent_coke, levels = c("Not recent", "Recent"))
+
+drug_clean$recent_nicotine <- factor(drug_clean$recent_nicotine, levels = c("Not recent", "Recent"))
+```
+
+```{r}
+#younger vs older group range
+#Here we categorize ages of "18-24" and "25-34" to be in "Younger" and everything over to be "Older"
+
+drug_clean$age_group2 <- ifelse( drug_clean$Age == "18-24", "18-24",
+                         ifelse(drug_clean$Age == "25-34", "25-34",
+                         ifelse(drug_clean$Age %in% c("35-44", "45-54"), "35-54", "55+")))
+drug_clean$age_group2 <- factor(drug_clean$age_group2, levels = c("18-24", "25-34", "35-54", "55+"))
+```
+
+
+```{r}
+#remove NA values
+
+drug_clean <- na.omit(drug_clean)
+```
+
+```{r}
+#to see structure of final dataset
+str(drug_clean)
+#shows first 6 rows
+head(drug_clean)
+```
+```{r}
+#tables 
+#count for each age group
+table(drug_clean$Age)
+
+#count for gender
+table(drug_clean$Gender)
+
+#count for cannabis recency category (recent is within the past year )
+table(drug_clean$Cannabis)
+
+#count for recent cannabis
+table(drug_clean$recent_cannabis)
+
+#count for age group
+table(drug_clean$age_group2)
+
+#count for nicotine use
+table(drug_clean$Nicotine)
+
+#count for cocaine use
+table(drug_clean$Coke)
+
+#count for recent nicotine use
+table(drug_clean$recent_nicotine)
+
+#count for recent cocaine use
+table(drug_clean$recent_coke)
+
+```
+
+```{r}
+#state level data for question 4
+state_clean <- drug_state %>% select(State, Year, starts_with("Rates."), starts_with("Totals."))
+
+names(state_clean)
+head(state_clean)
+str(state_clean)
+```
+
+OUTLINE
+
+```{r}
+class(drug_clean$Age)
+class(drug_clean$Gender)
+
+class(drug_clean$Nscore)
+class(drug_clean$Escore)
+class(drug_clean$Oscore)
+class(drug_clean$Ascore)
+class(drug_clean$Cscore)
+class(drug_clean$Impulsive)
+class(drug_clean$SS)
+
+class(drug_clean$Cannabis)
+class(drug_clean$Coke)
+class(drug_clean$Nicotine)
+
+class(drug_clean$recent_cannabis)
+class(drug_clean$recent_coke)
+class(drug_clean$recent_nicotine)
+
+class(drug_clean$age_group2)
+```
+
+### Barplots 
+
+```{r}
+## Bar plot for age ##
+
+ggplot(drug_clean, aes(x = Age, fill = Age)) + geom_bar() + ggtitle("Distribution by Age")
+
+```
+
+```{r}
+## Bar plot for age groups ##
+
+ggplot(drug_clean, aes(x = age_group2, fill = age_group2)) + geom_bar() + ggtitle("Distribution by Age Group")
+
+```
+
+```{r}
+## Barplot for gender ##
+
+ggplot(drug_clean, aes(x = Gender, fill = Gender)) + geom_bar() + ggtitle("Distribution by Gender")
+```
+
+```{r}
+## Barplot for nicotine ##
+
+ggplot(drug_clean, aes(x = Nicotine, fill = Nicotine)) + geom_bar() + ggtitle("Distribution of Nicotine Usage") 
+
+```
+
+```{r}
+## Barplot for nicotine recency ##
+
+ggplot(drug_clean, aes(x = recent_nicotine, fill = recent_nicotine)) + geom_bar() + ggtitle("Distribution of Recent Nicotine Usage")
+
+```
+```{r}
+## Barplot for cannibis ##
+
+ggplot(drug_clean, aes(x = Cannabis, fill = Cannabis)) + geom_bar() + ggtitle("Distribution of Cannibis Usage") 
+
+```
+
+```{r}
+## Barplot for cannibis recency ##
+
+ggplot(drug_clean, aes(x = recent_cannabis, fill = recent_cannabis)) + geom_bar() + ggtitle("Distribution of Recent Cannibis Usage")
+
+```
+
+```{r}
+## Barplot for cocaine ##
+
+ggplot(drug_clean, aes(x = Coke, fill = Coke)) + geom_bar() + ggtitle("Distribution of Cocaine Usage") + theme(axis.text.x = element_text(angle = 45, hjust = 1, vjust =1))
+```
+
+```{r}
+## Barplot for cocaine recency ##
+
+ggplot(drug_clean, aes(x = recent_coke, fill = recent_coke)) + geom_bar() + ggtitle("Distribution of Recent Cocaine Usage")
+```
+
+### Analysis of barplots
+
+* From both the distribution of all age groups, as well as the distribution of our two age classifications, we can see that we have more respondents in the younger age groups.
+* There are more males than females in the data.
+* The majority of respondents have used cannabis and/or nicotine relatively recently. In fact, many have used one of these drugs within the last day
+* However, conversely, far fewer people are regular users of cocaine. In fact, most people have never use the drug at all. Of the respondents who have used cocaine, most have used it only within the last year, if not longer ago, and very few have used it within the last day or week.
+
+### Numerical Variables
+
+```{r}
+summary(drug_clean$Nscore)
+summary(drug_clean$Escore)
+summary(drug_clean$Oscore)
+summary(drug_clean$Ascore)
+summary(drug_clean$Cscore)
+summary(drug_clean$Impulsive)
+summary(drug_clean$SS)
+```
+# Histograms and Boxplots
+
+```{r}
+## Histogram for N score ##
+
+ggplot(drug_clean, aes(x = Nscore)) + geom_histogram(bins = 10) + ggtitle("Histogram of N Score")
+```
+
+```{r}
+## Histogram for E score ##
+
+ggplot(drug_clean, aes(x = Escore)) + geom_histogram(bins = 10) + ggtitle("Histogram of E Score")
+```
+
+```{r}
+## Histogram for O score ##
+
+ggplot(drug_clean, aes(x = Oscore)) + geom_histogram(bins = 10) + ggtitle("Histogram of O Score")
+```
+
+```{r}
+## Histogram for A score ##
+
+ggplot(drug_clean, aes(x = Ascore)) + geom_histogram(bins = 10) + ggtitle("Histogram of A score")
+```
+```{r}
+## Histogram for C score ##
+
+ggplot(drug_clean, aes(x = Cscore)) + geom_histogram(bins = 10) + ggtitle("Histogram of C Score")
+```
+
+```{r}
+## Histogram for impulsivity ##
+
+ggplot(drug_clean, aes(x = Impulsive)) + geom_histogram(bins = 10) + ggtitle("Histogram of Impulsive Rating")
+
+```
+
+```{r}
+## Histogram for sensation seeking ##
+
+ggplot(drug_clean, aes(x = SS)) + geom_histogram(bins = 10) + ggtitle("Histogram of Sensation Seeking Rating")
+```
+
+```{r}
+## Boxplot of N score ##
+
+ggplot(drug_clean, aes(y = Nscore)) + geom_boxplot() + ggtitle("Boxplot of N Score")
+
+```
+```{r}
+## Boxplot of E score ##
+
+ggplot(drug_clean, aes(y = Escore)) + geom_boxplot() + ggtitle("Boxplot of E Score")
+
+```
+
+```{r}
+## Boxplot of O score ##
+
+ggplot(drug_clean, aes(y = Oscore)) + geom_boxplot() + ggtitle("Boxplot of O Score")
+
+```
+
+```{r}
+## Boxplot of A score ##
+
+ggplot(drug_clean, aes(y = Ascore)) + geom_boxplot() + ggtitle("Boxplot of A Score")
+
+```
+
+```{r}
+## Boxplot of C score ##
+
+ggplot(drug_clean, aes(y = Cscore)) + geom_boxplot() + ggtitle("Boxplot of C Score")
+
+```
+
+```{r}
+#Boxplot of impulsivity Rating
+ggplot(drug_clean, aes(y = Impulsive)) + geom_boxplot() + ggtitle("Boxplot of Impulsive Rating")
+```
+
+```{r}
+#boxplot for sensation seeking rating
+ggplot(drug_clean, aes(y = SS)) + geom_boxplot() + ggtitle("Boxplot of Sensation Seeking Rating")
+```
+
+### Analysis of Histograms and Boxplots
+
+* The distribution of the various personality scores are all approximately normal, centered around 0.
+* The distribution of impulsivity ratings are right skewed, while the distribution of sensation seeking ratings seems to vary more, with multiple peaks and valleys.
+
+### Correlation Matrix
+
+```{r}
+## Correlation matrix ##
+
+library(corrplot)
+
+corr <- cor(drug_clean[,-c(1,2,10,11,12,13,14,15,16)])
+
+corrplot(corr, order = "hclust", 
+         tl.col = "black", tl.srt = 45)
+
+```
+
+### Anaylsis of Correlation Matrix
+
+* Most of our numeric variables are not strongly associated with each other.
+* We do see a somewhat strong negative correlation between N score and E score, and a somewhat strong positive correlation between the sensation seeking and impulsivity rankings.
+
+### Categorial Comparison: Recent Nicotine use and Recent Cannabis use 
+
+```{r}
+#Table of recent nicotine use and recent cannabis use
+table(drug_clean$recent_nicotine, drug_clean$recent_cannabis)
+```
+
+```{r}
+tble_1 <- table(drug_clean$recent_nicotine, drug_clean$recent_cannabis)
+barplot(tble_1, beside = TRUE, legend = TRUE, xlab = "Recent Nicotine Use", ylab = "Count", col = c("red", "blue"))
+```
+### Analysis of Categorial Comparison: Recent Nicotine use and Recent Cannabis use
+
+* Based on the table and plot, we see that there is a positive association between recent nicotine use and recent cannabis use. 
+* The table shows that a noticeable majority of recent nicotine users are also recent cannabis users, while for the non-recent nicotine users, the counts are much lower. 
+
+
+### Catgegorical Comparison: Age Group and Recent Cocaine Use
+
+```{r}
+table(drug_clean$age_group2, drug_clean$recent_coke)
+```
+```{r}
+tble_2 <- table(drug_clean$age_group2, drug_clean$recent_coke)
+barplot(tble_2, beside = TRUE, legend = TRUE, xlab = "Age Group", ylab = "Count", col = c("blue", "red"))
+```
+
+### Analysis of Categorial Comparison: Age Group and Recent Cocaine Use
+* The grouped barplot shows that the younger group has more recent cocaine users than the older group.
+* this observation supports our aim of exploring question 3 of using a proportion test
+
+
+
+### Categorical and Numeric Comparison: Impulsivity and Recent Cannabis use
+
+```{r}
+# Boxplot of impulsivity when compared with recent cannabis use
+ggplot(drug_clean, aes(x = recent_cannabis, y = Impulsive, fill = recent_cannabis)) + geom_boxplot()
+```
+
+```{r}
+ggplot(drug_clean, aes(x = Impulsive, fill = recent_cannabis)) + geom_histogram(alpha = 0.6, position = "identity", bins = 30) + labs(x = "Impulsivity Score", y = "Count", fill = "Cannabis Recency")
+```
+
+
+
+### Analysis of Categorial and Numeric Comparison
+
+* The boxplot shows that recent cannabis users tend to have higher impulsivity scores than non-recent cannabis users. We see that the median for the recent group appears higher. 
+* It is important to note that the two groups overlap a lot, so we cannot solely say that impulsivity alone separates recent and non-recent cannabis use. 
+
+
+### Numeric Comparison: Impulsivity Vs. Sensation Seeking
+
+```{r}
+## Scatter plot of impulsivity and sensation seeking ##
+## with trend line ##
+
+ggplot(drug_clean, aes(x=Impulsive, y = SS)) + geom_point() +  geom_smooth(formula = y ~ x, method = "lm",se=F,col='red1')
+
+```
+
+### Analysis of Numeric Comparison
+
+* From the scatterplot, we see a positive relationship between impulsivity and sensation-seeking. This is reflected by the upward slope. 
+* This suggests that respondents with higher impulsivity scores tend to also have higher sensation-seeking scores. 
+
+
+
+
+**PART 2:**
+Q1. What is the distribution of recent use for cannabis across age groups and gender?
+- HT: proportion of recent cannabis users is different in 18-24 age group vs 25+ age group
+- CI : proportion of recent cannabis users in the age group of 18-24
+- CI : proportion of recent cannabis users in the age group of 25+
+  - Dewa
+  
+```{r}
+#age grouping for 18-24 and 25+
+drug_clean$age_Q1 <- if_else(drug_clean$Age == "18-24", "18-24", "25+")
+drug_clean$age_Q1 <- factor(drug_clean$age_Q1, levels = c("18-24", "25+"))
+table(drug_clean$age_Q1)
+table(drug_clean$age_Q1, drug_clean$recent_cannabis)
+```
+```{r}
+#recent cannabis use across age group 
+ggplot(drug_clean, aes(x = age_Q1, fill = recent_cannabis)) + geom_bar(position = "dodge") + ggtitle("recent cannabis use by age group")
+```
+```{r}
+ggplot(drug_clean, aes(x = Gender, fill = recent_cannabis)) + geom_bar(position = "dodge") + ggtitle("recent cannabis use by age group")
+```
+
+$H_0$: $p_{18-24}$ = $p_{25+}$
+$H_a$: $p_{18-24}$ $\neq$ $p_{25+}$
+
+where $p_{18-24}$ is the proportion of recent cannabis users within the age group 18-24, and $p_{25+}$ is the proportion of recent cannabis users in ages 25+
+
+```{r}
+#computing the proportions and difference
+p1_h <- drug_clean %>%
+  filter(age_Q1 == "18-24") %>%
+  summarize(proportion = mean(recent_cannabis == "Recent")) %>%
+  pull(proportion)
+p1_h
+```
+```{r}
+p2_h <- drug_clean %>%
+  filter(age_Q1 == "25+") %>%
+  summarize(proportion = mean(recent_cannabis == "Recent")) %>%
+  pull(proportion)
+ph_diff <- p1_h - p2_h
+p2_h
+ph_diff
+```
+
+```{r}
+#hypothesis testing simulation, difference proportions
+set.seed(1)
+prop_diff <- replicate(10000, {
+  drug_clean$perm_age_Q1 <- sample(drug_clean$age_Q1)
+  
+  p_A <- drug_clean %>%
+    filter(perm_age_Q1 == "18-24") %>%
+    summarize(proportion = mean(recent_cannabis == "Recent")) %>%
+    pull(proportion)
+    
+  p_B <- drug_clean %>%
+    filter(perm_age_Q1 == "25+") %>%
+    summarize(proportion = mean(recent_cannabis == "Recent")) %>%
+    pull(proportion)
+  
+  p_A - p_B
+})
+```
+```{r}
+#null dist and the p val plot
+ggplot(data.frame(prop_diff), aes(x = prop_diff)) + geom_histogram(bins = 30, fill = "gray", color = "black") + geom_vline(xintercept = ph_diff, color = "red", linewidth = 1) + geom_vline(xintercept = -ph_diff, color = "red", linewidth = 1) + labs(x= "Simulated difference in proportions", y = "Frequency")
+```
+
+```{r}
+p_val <- mean(abs(prop_diff) >= abs(ph_diff))
+p_val
+```
+
+**Results:** our simulated p-value is 0, which means that none of the 10,000 simulated difference in proportions were as extreme as the observed difference between the 18-24 and 25+ groups. this provides very strong evidence against $H_0$, which we can conclude that the proportion of recent cannabis users is different between respondents aged 18-24 and respondents aged 25+. 
+
+Since the simulated p-value is 0, the true p-value is estimated to be smaller than 0.0001. This is significant evidence that age group is associated with recent cannabis use. 
+
+
+Q2. Are recent nicotine users more likely to be recent cannabis users?
+  - HT: Is the proportion of recent cannabis users different between the recent nicotine users group and in the not recent nicotine users group.
+- CI : proportion of recent cannabis users in recent nicotine users group
+- CI : proportion of recent cannabis users in not recent nicotine users group
+- Dewa
+  
+p1 = p2
+p1 /= p2
+
+```{r}
+#computing proportions and difference
+p1_h <- drug_clean %>%
+  filter(recent_nicotine == "Recent") %>%
+  summarize(proportion = mean(recent_cannabis == "Recent")) %>%
+  pull (proportion)
+p1_h
+```
+
+
+Q3. Is the proportion of younger individuals who are recent cocaine users higher than the proportion of older individuals?
+  - Anne
+```{r}
+#age grouping 
+drug_clean$age_Q3 <- ifelse(drug_clean$Age %in% c("18-24", "25-34"), "18-34",
+                     ifelse(drug_clean$Age %in% c("55-64", "65+"), "55+", NA))
+
+drug_clean$age_Q3 <- factor(drug_clean$age_Q3, levels = c("18-34", "55+"))
+
+# remove NA rows (middle age groups not used)
+drug_Q3 <- na.omit(drug_clean)
+
+table(drug_Q3$age_Q3, drug_Q3$recent_coke)
+```
+```{r}
+ggplot(drug_Q3, aes(x = age_Q3, fill = recent_coke)) +
+  geom_bar(position = "dodge") +
+  ggtitle("Recent Cocaine Use by Age Group (18–34 vs 55+)")
+```
+
+$H_0$: $p_{18-34}$ = $p_{55+}$
+$H_a$: $p_{18-34}$ $>$ $p_{55+}$
+
+This is a one sided test. 
+
+```{r}
+#Sample Proportions 
+p_young <- drug_Q3 %>%
+  filter(age_Q3 == "18-34") %>%
+  summarize(p = mean(recent_coke == "Recent")) %>%
+  pull(p)
+
+p_old <- drug_Q3 %>%
+  filter(age_Q3 == "55+") %>%
+  summarize(p = mean(recent_coke == "Recent")) %>%
+  pull(p)
+
+obs_diff <- p_young - p_old
+
+p_young; p_old; obs_diff
+```
+```{r}
+#Permutation Test
+set.seed(1)
+
+perm_diff <- replicate(10000, {
+  perm <- sample(drug_Q3$age_Q3)
+
+  p1 <- mean(drug_Q3$recent_coke[perm == "18-34"] == "Recent")
+  p2 <- mean(drug_Q3$recent_coke[perm == "55+"] == "Recent")
+
+  p1 - p2
+})
+```
+
+```{r}
+#P-value
+p_value <- mean(perm_diff >= obs_diff)
+p_value
+```
+
+```{r}
+#Null Distribution
+hist(perm_diff,
+     main = "Permutation Distribution of Difference in Proportions",
+     xlab = "p(18–34) - p(55+)")
+
+abline(v = obs_diff, col = "red", lwd = 2)
+```
+
+```{r}
+#Confidence Intervals
+#18-34
+prop.test(sum(drug_Q3$recent_coke[drug_Q3$age_Q3=="18-34"]=="Recent"),
+          sum(drug_Q3$age_Q3=="18-34"))
+
+#55+
+prop.test(sum(drug_Q3$recent_coke[drug_Q3$age_Q3=="55+"]=="Recent"),
+          sum(drug_Q3$age_Q3=="55+"))
+```
+
+Younger individuals ages 18–34 show a clearly higher proportion of recent cocaine use compared to older individuals ages 55+. The permutation hypothesis test yields a very small p-value. This provides strong evidence that this difference is real and not due to random chance. Confidence intervals further support this finding with the younger group having a noticeably higher estimated proportion and the older group’s interval lying near zero. Overall, the data strongly indicate that recent cocaine use is more common among younger individuals.
+
+
+Q4. Is the marijuana-use rate different across states with higher vs. lower tobacco-use rates?
+  - Anne
+
+Q5. For one numerical score variable, how do the density distributions differ between two groups, and can that score be used in a kernel density classifier?
+  - Aidan 
